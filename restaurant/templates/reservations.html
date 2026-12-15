@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reservations - Little Lemon</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 16px; color: #222; }
+    nav { background: #495e57; padding: 12px 16px; border-radius: 6px; margin-bottom: 24px; }
+    nav a { color: #fff; text-decoration: none; margin-right: 18px; font-weight: bold; }
+    .filter-row { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    input, button { padding: 8px 10px; font-size: 14px; }
+    button { background: #495e57; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 16px; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/book/">Book</a>
+    <a href="/reservations/">Reservations</a>
+    <a href="/bookings/">Bookings JSON</a>
+  </nav>
+
+  <h1>All Reservations</h1>
+
+  <div class="filter-row">
+    <label for="filter_date">Filter by date:</label>
+    <input type="date" id="filter_date" value="{{ selected_date }}" />
+    <button type="button" id="filter-btn">Check Date</button>
+    <button type="button" id="all-btn">Show All</button>
+  </div>
+
+  <div id="reservations-output">
+    <pre id="json-display">{{ bookings }}</pre>
+  </div>
+
+  <script>
+    const filterDateInput = document.getElementById('filter_date');
+    const filterBtn = document.getElementById('filter-btn');
+    const allBtn = document.getElementById('all-btn');
+    const outputEl = document.getElementById('reservations-output');
+
+    function renderResult(data, isFilteredByDate) {
+      if (!Array.isArray(data) || data.length === 0) {
+        outputEl.innerHTML = isFilteredByDate
+          ? '<p id="no-booking-msg">No Booking</p>'
+          : '<pre id="json-display">[]</pre>';
+        return;
+      }
+      const pre = document.createElement('pre');
+      pre.id = 'json-display';
+      pre.textContent = JSON.stringify(data, null, 2);
+      outputEl.innerHTML = '';
+      outputEl.appendChild(pre);
+    }
+
+    async function fetchReservations(dateStr) {
+      const url = dateStr
+        ? `/bookings/?date=${encodeURIComponent(dateStr)}`
+        : '/bookings/';
+      const response = await fetch(url);
+      const data = await response.json();
+      renderResult(data, Boolean(dateStr));
+    }
+
+    filterBtn.addEventListener('click', () => {
+      fetchReservations(filterDateInput.value);
+    });
+
+    filterDateInput.addEventListener('change', () => {
+      fetchReservations(filterDateInput.value);
+    });
+
+    allBtn.addEventListener('click', () => {
+      filterDateInput.value = '';
+      fetchReservations('');
+    });
+
+    (function initFormat() {
+      const initialPre = document.getElementById('json-display');
+      if (initialPre) {
+        try {
+          const parsed = JSON.parse(initialPre.textContent);
+          renderResult(parsed, Boolean(filterDateInput.value));
+        } catch (e) {}
+      }
+    })();
+  </script>
+</body>
+</html>
